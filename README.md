@@ -54,6 +54,43 @@ mise run lint-fix  # ansible-lint --fix
 yamllint .
 ```
 
+### Home (poste neuf ou réinstallé)
+
+Deux choses ne se rejouent pas toutes seules sur le poste `home` :
+
+1. **La clé age.** `host_vars/home.sops.yaml` est versionné, mais la clé privée qui l'ouvre ne l'est pas. La restaurer
+   avant le premier passage (une des clés listées dans `.sops.yaml` : perso, pro ou secours) :
+
+   ```bash
+   install -d -m 700 ~/.config/sops/age
+   install -m 600 /chemin/vers/keys.txt ~/.config/sops/age/keys.txt
+   ```
+
+   Sans elle, le playbook va au bout mais `keepass_backup` et `obsidian_config` sautent le déchiffrement et
+   l'annoncent : seules les copies locales de KeePass sont en place (pas de restic), et les réglages de
+   remotely-save ne sont pas déposés. Une fois la clé restaurée :
+
+   ```bash
+   ansible-playbook playbook/setup-home.yaml -K --tags keepass_backup,obsidian_config
+   ```
+
+2. **Le disque de données** (`data_disk_device` dans `host_vars/home.yaml`, détails dans `roles/data_disk/README.md`) :
+   - disque vierge : le rôle refuse de le chiffrer et de le formater sans accord explicite, à donner une seule fois :
+
+     ```bash
+     ansible-playbook playbook/setup-home.yaml -K -e data_disk_format=true
+     ```
+
+   - disque déjà chiffré, système réinstallé : le fichier de clé (`/etc/cryptsetup-keys.d/data.key`) a disparu avec
+     l'ancien système. Le rôle en génère un nouveau, que le disque ne connaît pas, et s'arrête à l'ouverture.
+     L'ajouter avec la phrase de secours gardée dans KeePassXC, puis relancer :
+
+     ```bash
+     sudo cryptsetup luksAddKey /dev/disk/by-id/<disque> /etc/cryptsetup-keys.d/data.key
+     ```
+
+   - disque débranché : `--skip-tags data_disk`.
+
 ### GOP (vault / secrets)
 
 Le playbook GOP ajoute le rôle `gop` contenant des tâches spécifiques. Certains fichiers sont chiffrés via Ansible Vault. Gestion des outils (ex plugins) désormais via `mise_global_plugins` dans `host_vars`.
