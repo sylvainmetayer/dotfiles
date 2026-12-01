@@ -1,0 +1,42 @@
+---
+# The lists are written with gsettings rather than `gnome-extensions enable`: that command asks the running
+# shell, which may not know yet an extension unpacked a moment ago (on Wayland it is loaded at the next login),
+# and its former name, gnome-shell-extension-tool, hides the exit status. The settings are read at login.
+- name: Read the enabled and disabled Gnome Shell extensions
+  ansible.builtin.command:
+    argv: [gsettings, get, org.gnome.shell, "{{ item }}"]
+  loop:
+    - enabled-extensions
+    - disabled-extensions
+  register: gnome_extensions_state
+  changed_when: false
+  check_mode: false
+
+# gsettings prints "['a@b', 'c@d']", or "@as []" for an empty list
+- name: Parse the Gnome Shell extension lists
+  ansible.builtin.set_fact:
+    gnome_extensions_enabled: "{{ gnome_extensions_state.results[0].stdout | regex_findall(\"'([^']+)'\") }}"
+    gnome_extensions_disabled: "{{ gnome_extensions_state.results[1].stdout | regex_findall(\"'([^']+)'\") }}"
+
+- name: Enable the Gnome Shell extensions
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - set
+      - org.gnome.shell
+      - enabled-extensions
+      - "{{ (gnome_extensions_enabled + (gnome_extensions_uuids | difference(gnome_extensions_enabled))) | to_json }}"
+  changed_when: true
+  when: gnome_extensions_uuids | difference(gnome_extensions_enabled) | length > 0
+
+# disabled-extensions wins over enabled-extensions
+- name: Remove the Gnome Shell extensions from the disabled list
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - set
+      - org.gnome.shell
+      - disabled-extensions
+      - "{{ gnome_extensions_disabled | difference(gnome_extensions_uuids) | to_json }}"
+  changed_when: true
+  when: gnome_extensions_uuids | intersect(gnome_extensions_disabled) | length > 0

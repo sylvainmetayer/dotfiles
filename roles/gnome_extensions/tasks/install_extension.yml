@@ -4,7 +4,7 @@
     path: "{{ ansible_facts['user_dir'] }}/.local/share/gnome-shell/extensions/{{ gnome_extensions_extension.uuid }}/metadata.json"
   register: gnome_extensions_existing
 
-- name: Download, install and enable Gnome Shell extension - {{ gnome_extensions_extension.name }}
+- name: Download and install Gnome Shell extension - {{ gnome_extensions_extension.name }}
   when: not gnome_extensions_existing.stat.exists
   block:
     - name: Create temporary download directory
@@ -34,10 +34,6 @@
         src: "{{ gnome_extensions_download.dest }}"
         dest: "{{ ansible_facts['user_dir'] }}/.local/share/gnome-shell/extensions/{{ gnome_extensions_extension.uuid }}"
         remote_src: true
-
-    - name: Enable Gnome Shell extension - {{ gnome_extensions_extension.name }}
-      ansible.builtin.command: gnome-shell-extension-tool --enable-extension {{ gnome_extensions_extension.uuid }}
-      changed_when: true
   always:
     - name: Delete temporary download directory
       ansible.builtin.file:
