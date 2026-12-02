@@ -55,3 +55,6 @@ obsidian_config_remotely_save_settings:
   enableStatusBarInfo: true
   currLogLevel: info
   obfuscateSettingFile: true
+
+# App-wide settings, written by Obsidian itself (vault list included): only the "cli" key is merged into it.
+obsidian_config_app_file: "{{ ansible_facts['env']['HOME'] }}/.config/obsidian/obsidian.json"
