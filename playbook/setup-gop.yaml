@@ -32,6 +32,8 @@
         generic_app_autostart: "false"
         generic_app_categories: "Productivity;"
       tags: [obsidian]
+    - role: yogurt
+      tags: [yogurt]
     - role: jetbrains_toolbox
       tags: [jetbrains_toolbox]
     - role: gnome

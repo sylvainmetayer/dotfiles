@@ -53,6 +53,15 @@
     },
     {
       "managerFilePatterns": [
+        "roles/yogurt/defaults/main.yaml"
+      ],
+      "customType": "regex",
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\n\\s*yogurt_url: \"[^\"]*?/v(?<currentValue>[0-9]+(?:\\.[0-9]+)+)/"
+      ]
+    },
+    {
+      "managerFilePatterns": [
         "roles/git_credential_keepassxc/defaults/main.yaml"
       ],
       "customType": "regex",
@@ -156,6 +165,21 @@
       "matchUpdateTypes": [
         "patch"
       ],
+      "automerge": true
+    },
+    {
+      "description": "Automerge : Yogurt, mineures et correctifs, une PR par semaine au plus (plusieurs versions par jour en amont). Comme JetBrains Toolbox, l'outil se met à jour seul une fois installé : le rôle yogurt ne télécharge l'URL que si le binaire est absent, elle ne sert qu'à une installation neuve",
+      "matchDepNames": [
+        "FrigadeHQ/yogurt"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "schedule": [
+        "* 0-5 * * 1"
+      ],
+      "minimumReleaseAge": "3 days",
       "automerge": true
     },
     {

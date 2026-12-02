@@ -1,0 +1,32 @@
+---
+- name: Ensure Yogurt folders exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755" # NOSONAR (dossiers standards du home, sans secret)
+  loop:
+    - "{{ yogurt_bin | dirname }}"
+    - "{{ ansible_facts['env']['HOME'] }}/.local/share/applications"
+    - "{{ ansible_facts['env']['HOME'] }}/.config/Yogurt"
+
+# force: false: an installed Yogurt is never replaced, it is newer than the pinned URL as soon as it has updated itself
+- name: Download Yogurt when it is not installed
+  ansible.builtin.get_url:
+    url: "{{ yogurt_url }}"
+    dest: "{{ yogurt_bin }}"
+    mode: "0755"
+    force: false
+
+- name: Create desktop entry
+  ansible.builtin.template:
+    src: yogurt.desktop.j2
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/share/applications/yogurt.desktop"
+    mode: "0644" # NOSONAR (entrée .desktop standard, sans secret)
+
+# ~/.config/autostart/yogurt.desktop is written by the app itself (openAtLogin), not here
+- name: Seed Yogurt settings
+  ansible.builtin.copy:
+    content: "{{ yogurt_settings | to_nice_json }}\n"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/Yogurt/settings.json"
+    mode: "0644" # NOSONAR (préférences d'interface, sans secret)
+    force: false
