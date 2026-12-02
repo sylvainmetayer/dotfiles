@@ -66,9 +66,10 @@
 
 # Obsidian saves this file from memory: a key written while it runs would be lost at its next save.
 - name: Check whether Obsidian is running, before enabling its command line interface
-  ansible.builtin.command: pgrep -x obsidian
+  ansible.builtin.command: "pgrep -u {{ ansible_facts['user_uid'] }} -x obsidian"
   register: obsidian_config_pgrep
   changed_when: false
+  check_mode: false
   failed_when: obsidian_config_pgrep.rc > 1
   when:
     - obsidian_config_app is not skipped

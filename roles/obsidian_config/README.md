@@ -9,7 +9,7 @@ The password is never managed: it stays empty in the seed and is typed once in O
 the file obfuscated. The plugin itself is installed from Obsidian, not by this role.
 
 The command line interface (Settings → General → Advanced) is enabled by merging `"cli": true` into
-`~/.config/obsidian/obsidian.json`, the app-wide file Obsidian writes itself (vault list): nothing else in it is
+`~/.config/obsidian/obsidian.json`, the app-wide file Obsidian writes itself (vault list): no other key is
 touched. It is skipped until Obsidian has created the file (first launch) and while Obsidian runs, since it saves
 that file from memory; rerun with Obsidian closed. The `obsidian` command is the link `generic_app` makes to the
 AppImage, which acts as the CLI client of the running app. Enabling from the settings instead installs a faster
