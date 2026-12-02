@@ -23,3 +23,11 @@
     gnome_extensions_extension: "{{ item.json }}"
   loop: "{{ gnome_extensions_info.results }}"
   when: item.status == 200
+
+# Outside the download block on purpose: an extension already on disk but not enabled is enabled on the next run.
+- name: Enable the installed Gnome Shell extensions
+  ansible.builtin.include_tasks: enable_extensions.yml
+  vars:
+    gnome_extensions_uuids: >-
+      {{ gnome_extensions_info.results | selectattr('status', 'eq', 200) | map(attribute='json.uuid') | list }}
+  when: gnome_extensions_uuids | length > 0

@@ -26,7 +26,20 @@
     age_keyfile: "{{ obsidian_config_age_keyfile }}"
     sops_binary: "{{ obsidian_config_sops_bin }}"
     name: obsidian_config_sops
-  when: obsidian_config_sops_file is file
+  # The sops file is versioned, so always there: without the age key (new workstation)
+  # the remotely-save seed is skipped, as it is when the file is absent.
+  when:
+    - obsidian_config_sops_file is file
+    - obsidian_config_age_keyfile is file
+
+- name: Warn that the remotely-save settings are not seeded, for lack of the age key
+  ansible.builtin.debug:
+    msg: >-
+      {{ obsidian_config_age_keyfile }} is missing: {{ obsidian_config_sops_file }} was not decrypted.
+      Restore the age key (README, "Home"), then rerun.
+  when:
+    - obsidian_config_sops_file is file
+    - obsidian_config_age_keyfile is not file
 
 - name: Ensure the remotely-save plugin directory exists
   ansible.builtin.file:

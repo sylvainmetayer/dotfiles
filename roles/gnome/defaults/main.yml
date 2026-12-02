@@ -1,3 +1,7 @@
 ---
 # false leaves GNOME Software settings untouched (e.g. work machine with its own update policy)
 gnome_software_manage_updates: true
+
+# community.general.dconf imports psutil on the interpreter running the modules (/usr/bin/python3, see ansible.cfg)
+gnome_packages:
+  - python3-psutil

@@ -50,7 +50,6 @@ fedora_dependencies_packages:
   - thunderbird
   - filezilla
   - libgnome-keyring
-  - python3-psutil
   # Codec
   - gstreamer1-libav
   - graphviz

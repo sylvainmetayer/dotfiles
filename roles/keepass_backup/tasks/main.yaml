@@ -5,8 +5,21 @@
     age_keyfile: "{{ keepass_backup_age_keyfile }}"
     sops_binary: "{{ keepass_backup_sops_bin }}"
     name: keepass_backup_sops
-  when: keepass_backup_sops_file is file
+  # The sops file is versioned, so always there: without the age key (new workstation) the role
+  # carries on with the local copies only, as it does when the file is absent.
+  when:
+    - keepass_backup_sops_file is file
+    - keepass_backup_age_keyfile is file
   no_log: true
+
+- name: Warn that the sops values were not read, for lack of the age key
+  ansible.builtin.debug:
+    msg: >-
+      {{ keepass_backup_age_keyfile }} is missing: {{ keepass_backup_sops_file }} was not decrypted.
+      Restore the age key (README, "Home"), then rerun.
+  when:
+    - keepass_backup_sops_file is file
+    - keepass_backup_age_keyfile is not file
 
 - name: Refuse values that systemd and bash would read differently
   ansible.builtin.assert:
@@ -21,7 +34,9 @@
     msg: >-
       keepass_backup_restic is empty or still holds CHANGEME: only the local copies are set up.
       Fill host_vars/{{ inventory_hostname }}.sops.yaml from `tofu output` (homelab tofu/keepass_backup), then rerun.
-  when: not (keepass_backup_restic_configured | bool)
+  when:
+    - not (keepass_backup_restic_configured | bool)
+    - keepass_backup_sops_file is not file or keepass_backup_age_keyfile is file
 
 - name: Ensure the backup directories exist, outside any synced folder
   ansible.builtin.file:

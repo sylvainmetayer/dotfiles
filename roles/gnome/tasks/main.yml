@@ -1,4 +1,10 @@
 ---
+- name: Install what the dconf module needs
+  become: true
+  ansible.builtin.package:
+    name: "{{ gnome_packages }}"
+    state: present
+
 # - name: Display battery percentage
 #   dconf:
 #     key: "/org/gnome/desktop/interface/show-battery-percentage"
