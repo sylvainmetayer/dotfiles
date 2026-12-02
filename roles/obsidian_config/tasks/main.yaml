@@ -55,3 +55,33 @@
     force: false
     mode: "0600"
   when: obsidian_config_vault_stat.stat.exists and obsidian_config_remotely_save.address | length > 0
+
+# Settings → General → Advanced → Command line interface. The file also holds the vault list, which Obsidian
+# rewrites: the key is merged, never the file replaced, and only once Obsidian has created it (first launch).
+- name: Read the app-wide Obsidian settings
+  ansible.builtin.slurp:
+    src: "{{ obsidian_config_app_file }}"
+  register: obsidian_config_app
+  when: obsidian_config_app_file is file
+
+# Obsidian saves this file from memory: a key written while it runs would be lost at its next save.
+- name: Check whether Obsidian is running, before enabling its command line interface
+  ansible.builtin.command: pgrep -x obsidian
+  register: obsidian_config_pgrep
+  changed_when: false
+  failed_when: obsidian_config_pgrep.rc > 1
+  when:
+    - obsidian_config_app is not skipped
+    - not ((obsidian_config_app.content | b64decode | from_json).cli | default(false))
+
+- name: Enable the Obsidian command line interface, the other keys left as they are
+  ansible.builtin.copy:
+    content: "{{ obsidian_config_app.content | b64decode | from_json | combine({'cli': true}) | to_json }}"
+    dest: "{{ obsidian_config_app_file }}"
+    mode: "0600"
+  when: obsidian_config_pgrep.rc | default(0) == 1
+
+- name: Warn that the command line interface is not enabled while Obsidian runs
+  ansible.builtin.debug:
+    msg: "Obsidian is running: close it, then rerun (--tags obsidian) to enable its command line interface."
+  when: obsidian_config_pgrep.rc | default(1) == 0
