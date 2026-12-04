@@ -127,9 +127,10 @@ if __name__ == "__main__":
     if sys.argv[1] == "--selftest":
         sys.exit(selftest())
     anonymiser = Anonymiser()
-    result = anonymiser.regex_pass(open(sys.argv[1], encoding="utf-8").read())
+    # NOSONAR (S8707) : outil en ligne de commande, il lit le fichier que son utilisateur lui désigne
+    result = anonymiser.regex_pass(open(sys.argv[1], encoding="utf-8").read())  # NOSONAR
     for _ in range(PASSES):
         result = anonymiser.model_pass(result, extract(result))
-    json.dump({label: value for label, value in anonymiser.labels.values()}, sys.stderr,
+    json.dump(dict(anonymiser.labels.values()), sys.stderr,
               ensure_ascii=False, indent=1)
     sys.stdout.write(result)
