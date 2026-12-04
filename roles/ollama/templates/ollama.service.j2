@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# No [Install] section on purpose: started on demand, never at login
+[Unit]
+Description=Ollama (local models, on demand)
+
+[Service]
+Environment=OLLAMA_HOST={{ ollama_host }}
+ExecStart={{ ollama_bin }} serve

@@ -1,0 +1,26 @@
+---
+- name: Ensure the systemd user folder exists
+  ansible.builtin.file:
+    path: "{{ ollama_systemd_folder }}"
+    state: directory
+    mode: "0755" # NOSONAR (dossier systemd utilisateur, sans secret)
+
+# Neither enabled nor started: the service runs on demand only
+- name: Install the ollama user service
+  ansible.builtin.template:
+    src: "ollama.service.j2"
+    dest: "{{ ollama_systemd_folder }}/ollama.service"
+    mode: "0644" # NOSONAR (unité systemd utilisateur, sans secret)
+  notify: Reload systemd user units
+
+- name: Ensure the bin folder exists
+  ansible.builtin.file:
+    path: "{{ ollama_bin_folder }}"
+    state: directory
+    mode: "0755" # NOSONAR (dossier de binaires utilisateur, sans secret)
+
+- name: Install the anonymise command
+  ansible.builtin.copy:
+    src: "anonymise.py"
+    dest: "{{ ollama_bin_folder }}/anonymise"
+    mode: "0700" # comme generic_app (Sonar S2612)
