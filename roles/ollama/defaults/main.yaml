@@ -1,0 +1,6 @@
+---
+# ollama itself comes from mise (mise_global_plugins), hence the shim
+ollama_bin: "{{ ansible_facts['env']['HOME'] }}/.local/share/mise/shims/ollama"
+# Loopback only: the API has no authentication
+ollama_host: "127.0.0.1:11434"
+ollama_systemd_folder: "{{ ansible_facts['env']['HOME'] }}/.config/systemd/user"

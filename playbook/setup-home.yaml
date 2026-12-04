@@ -26,6 +26,9 @@
       tags: [memory_tuning]
     - role: mise
       tags: [mise]
+    # After mise: the unit calls the ollama shim
+    - role: ollama
+      tags: [ollama]
     - role: gnome_extensions
       tags: [gnome_extensions]
     - role: ssh_config

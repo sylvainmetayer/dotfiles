@@ -118,6 +118,9 @@ mise_global_plugins:
   "github:simulot/immich-go": latest
   "github:AlexsJones/llmfit": latest
   "github:ollama/ollama": latest
+  scaleway: latest
+  "github:sylvainmetayer/kdrive-version-cleaner": "0.1.8"
+  antigravity-cli: latest
   node: "26"
 
 # Former Windows "Data" SSD (Crucial MX500 2 To), LUKS + btrfs for the full kDrive sync.
