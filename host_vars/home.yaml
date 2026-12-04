@@ -116,6 +116,8 @@ mise_global_plugins:
   gitleaks: latest
   "github:fosrl/newt": latest
   "github:simulot/immich-go": latest
+  "github:AlexsJones/llmfit": latest
+  "github:ollama/ollama": latest
   node: "26"
 
 # Former Windows "Data" SSD (Crucial MX500 2 To), LUKS + btrfs for the full kDrive sync.
