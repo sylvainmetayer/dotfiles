@@ -1,5 +1,5 @@
 [tools]
-uv = "0.13.10"
+uv = "0.13.12"
 python = "{{ get_env(name='PYTHON_VERSION', default='3.14') }}"
 
 [env]
