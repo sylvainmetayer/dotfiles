@@ -1,7 +1,7 @@
 ---
 # Only used when yogurt_bin is absent: Yogurt updates itself in place (several releases a day).
 # renovate: datasource=github-releases depName=FrigadeHQ/yogurt
-yogurt_url: "https://github.com/FrigadeHQ/yogurt/releases/download/v0.3.103/Yogurt-linux-x86_64.AppImage"
+yogurt_url: "https://github.com/FrigadeHQ/yogurt/releases/download/v0.3.109/Yogurt-linux-x86_64.AppImage"
 # No version in the name: the updater overwrites the file it was started from, and a user-owned folder lets it.
 yogurt_bin: "{{ ansible_facts['env']['HOME'] }}/.local/bin/yogurt"
 yogurt_auto_export_folder: "{{ ansible_facts['env']['HOME'] }}/obsidian/perso/Perso/40 Ressources/yogurt"
