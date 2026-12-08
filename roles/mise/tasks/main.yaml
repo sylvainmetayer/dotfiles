@@ -13,6 +13,12 @@
     state: present
     update_cache: true
 
+- name: Install the headers mise needs to compile Python
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ mise_python_build_dependencies }}"
+    state: present
+
 - name: Create mise global folder
   ansible.builtin.file:
     path: "{{ ansible_facts['env']['HOME'] }}/.config/mise"
