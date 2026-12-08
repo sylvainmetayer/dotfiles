@@ -9,17 +9,23 @@ mise_global_plugins:
   github-cli: latest
   zoxide: latest
 
-# En-têtes dont mise a besoin pour compiler Python quand aucune version
-# précompilée n'existe encore (Python 3.14.11 le 08/12/2026) : sans eux, la
-# compilation réussit mais sans bz2, ctypes, sqlite3, readline, curses, tkinter,
-# dbm.gnu, uuid ni le decimal rapide.
+# Compilateur et en-têtes dont mise a besoin pour compiler Python quand aucune
+# version précompilée n'existe encore (cas de 3.14.11 à sa sortie). Sans eux,
+# la compilation échoue (gcc, make) ou réussit sans ssl, zlib, lzma, zstd, bz2,
+# ctypes, sqlite3, readline, curses, tkinter, dbm.gnu, uuid ni le decimal rapide.
 mise_python_build_dependencies:
+  - gcc
+  - make
   - bzip2-devel
   - gdbm-devel
   - libffi-devel
   - libuuid-devel
+  - libzstd-devel
   - mpdecimal-devel
   - ncurses-devel
+  - openssl-devel
   - readline-devel
   - sqlite-devel
   - tk-devel
+  - xz-devel
+  - zlib-ng-compat-devel
