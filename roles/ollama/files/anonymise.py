@@ -6,6 +6,7 @@ Test  : anonymise.py --selftest
 Un PDF est lu par pdftotext (poppler-utils) ; un PDF scanné (page sans texte) est refusé, rien n'est produit.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -223,6 +224,7 @@ def run_tool(*cmd):
 
 def read_pdf(path):
     """Le texte d'un PDF, page par page ; une page sans texte (scan) fait échouer, les restes non lus sont signalés."""
+    path = os.path.abspath(path)  # un nom de fichier « -x » ne peut pas passer pour une option des outils poppler
     info = run_tool("pdfinfo", path)
     pages = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
     texts = run_tool("pdftotext", "-layout", "-enc", "UTF-8", path, "-").split("\f")[:-1]
