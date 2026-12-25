@@ -6,8 +6,8 @@ Test  : anonymise.py --selftest
 Un PDF est lu par pdftotext (poppler-utils) ; un PDF scanné (page sans texte) est refusé, rien n'est produit.
 """
 import json
-import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -215,16 +215,22 @@ def chunks(text, size=CHUNK, overlap=OVERLAP):
 
 def run_tool(*cmd):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=True).stdout  # NOSONAR (chemin absolu, programmes fixes, sans shell)
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=True).stdout
     except FileNotFoundError as e:
         raise Echec(f"{cmd[0]} introuvable : dnf install poppler-utils (rôle ollama)") from e
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
         raise Echec(f"{cmd[0]} a échoué sur le PDF (protégé par mot de passe ?) : {getattr(e, 'stderr', '')}".strip()) from e
 
 
-def read_pdf(path):
+def read_pdf(source):
+    """Copie le PDF sous un nom sûr (un fichier « -x » ne peut pas passer pour une option des outils poppler)."""
+    with tempfile.TemporaryDirectory() as d:  # dossier 0700, supprimé à la sortie
+        shutil.copyfile(source, f"{d}/doc.pdf")
+        return read_pdf_text(f"{d}/doc.pdf")
+
+
+def read_pdf_text(path):
     """Le texte d'un PDF, page par page ; une page sans texte (scan) fait échouer, les restes non lus sont signalés."""
-    path = os.path.abspath(path)  # un nom de fichier « -x » ne peut pas passer pour une option des outils poppler
     info = run_tool("pdfinfo", path)
     pages = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
     texts = run_tool("pdftotext", "-layout", "-enc", "UTF-8", path, "-").split("\f")[:-1]
