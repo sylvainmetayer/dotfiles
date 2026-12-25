@@ -62,12 +62,12 @@ PATTERNS = [
     ("IBAN", rf"(?i)\b[A-Z]{{2}}\d{{2}}{SN}?[A-Z0-9]{{4}}(?:{SN}?(?=[A-Z]{{0,3}}\d)[A-Z0-9]{{4}}){{1,6}}"
              rf"(?:{SN}?(?=[A-Z]{{0,2}}\d)[A-Z0-9]{{1,3}})?\b"),
     ("BIC", r"(?i)\b(?:BIC|SWIFT)(?:[^\w\n]{1,4}(?:BIC|SWIFT))?[^\w\n]{1,5}([A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b"),
-    ("CARTE", rf"\b\d{{4}}(?:{S}?\d{{4}}){{3}}\b"),
-    ("SIRET", rf"\b\d{{3}}(?:{S}?\d{{3}}){{2}}{S}?\d{{5}}\b"),
-    ("SIREN", rf"(?i)\b(?:SIREN|SIRET|RCS)\b[^\d\n]{{0,30}}(\d{{3}}(?:{S}?\d{{3}}){{2}})\b"),
-    ("SECU", rf"(?i)\b[12]{S}?\d\d{S}?\d\d{S}?\d[0-9AB]{S}?\d{{3}}{S}?\d{{3}}(?:{S}?\d\d)?\b"),
+    ("CARTE", rf"\b\d{{4}}(?:{SN}?\d{{4}}){{3}}\b"),
+    ("SIRET", rf"\b\d{{3}}(?:{SN}?\d{{3}}){{2}}{SN}?\d{{5}}\b"),
+    ("SIREN", rf"(?i)\b(?:SIREN|SIRET|RCS)\b[^\d\n]{{0,30}}(\d{{3}}(?:{SN}?\d{{3}}){{2}})\b"),
+    ("SECU", rf"(?i)\b[12]{SN}?\d\d{SN}?\d\d{SN}?\d[0-9AB]{SN}?\d{{3}}{SN}?\d{{3}}(?:{SN}?\d\d)?\b"),
     ("TELEPHONE", rf"(?<!\d)(?!\d\d[.-]\d\d[.-](?:19|20)\d\d)"
-                  rf"(?:(?:\+|00{S}?)\d{{1,3}}(?:[ \u00a0\u202f.()-]{{0,3}}\d){{7,12}}|0(?:{SN}?\d){{9}})(?!\d)"),
+                  rf"(?:(?:\+|00{S}?)\d{{1,3}}(?:[ \t\n\u00a0\u202f.()-]{{0,3}}\d){{7,12}}|0(?:{SN}?\d){{9}})(?!\d)"),
     ("DATE_NAISSANCE", rf"(?i)(?:\bné(?:e|\(e\)|[.·]e)?s?(?!\w)|\bnee?\s+le\b|\bnaissance\b)[^\d.;]{{0,60}}?({DATE})\b"),
     ("ADRESSE", rf"(?i)\b\d{{1,4}}(?:[ \u00a0]?(?:bis|ter|quater|[A-D]))?,?[ \u00a0]+(?:{VOIES})\b\.?"
                 rf"(?:(?:{MOT}){{1,8}}?(?=[ \u00a0]*(?:[,;:.\n()]|\b\d{{5}}\b|$))|(?:{MOT}){{1,4}})"),
@@ -194,7 +194,7 @@ def chunks(text, size=CHUNK, overlap=OVERLAP):
         while len(line) > size:  # ligne géante (texte sans retour à la ligne) : coupée sur un espace
             cut = line.rfind(" ", 0, size) + 1 or size
             lines.append(line[:cut])
-            line = line[cut:]
+            line = line[cut - overlap:] if cut > 2 * overlap else line[cut:]  # la pièce suivante reprend la fin de celle-ci
         lines.append(line)
     out, cur, length = [], [], 0
     for line in lines:
@@ -244,8 +244,8 @@ def read_pdf_text(path):
         WARNINGS.append("le PDF contient un formulaire : seuls les champs dont l'apparence est dessinée sont lus, relire l'original")
     if re.search(r"[1-9]\d* embedded files?", run_tool("pdfdetach", "-list", path)):
         WARNINGS.append("le PDF contient des pièces jointes : elles ne sont pas lues ni envoyées")
-    big = {int(m.group(1)) for m in re.finditer(r"^\s*(\d+)\s+\d+\s+image\s+(\d+)\s+(\d+)", run_tool("pdfimages", "-list", path), re.M)
-           if int(m.group(2)) >= 400 and int(m.group(3)) >= 400}
+    big = {int(m.group(1)) for m in re.finditer(r"^\s*(\d+)\s+\d+\s+(?:image|stencil)\s+(\d+)\s+(\d+)", run_tool("pdfimages", "-list", path), re.M)
+           if max(int(m.group(2)), int(m.group(3))) >= 400 and min(int(m.group(2)), int(m.group(3))) >= 60}  # bandeau large compris
     if big:
         WARNINGS.append("grande image dont le texte éventuel n'est pas lu, sur les pages : " + ", ".join(map(str, sorted(big))))
     return "\n\n".join(texts)
@@ -278,6 +278,8 @@ def anonymise(text, extractor=extract):
     table = dict(a.labels.values())
     if WARNINGS:
         table["_avertissements"] = WARNINGS
+        # la table part dans un fichier que personne n'ouvre : le texte lui-même le dit, sans rien révéler
+        result = f"[ANONYMISE : {len(WARNINGS)} avertissement(s) dans la table, à lire AVANT d'envoyer ce texte]\n\n{result}"
     return result, table
 
 
@@ -312,6 +314,8 @@ def selftest():
         ("habite 8 rue des lilas depuis toujours", ["lilas"]),
         ("Adresse : 42 rue du Faubourg\nSaint-Honoré, 75008 Paris.", ["Faubourg", "Honoré", "75008"]),
         ("Appeler le 06 98\n76 54 32 ici", ["98", "76 54"]),
+        ("Appeler le +33 6 11 22\n33 44 ici", ["11 22", "33 44"]), ("Sécu 1 85 05 78 006 084\n36", ["006", "36"]),
+        ("Carte 4970 1012\n3456 7890", ["3456"]), ("SIRET 812 345 678\n00019", ["00019"]),
     ):
         out = Anonymiser().regex_pass(text)
         for leak in leaks:
@@ -356,6 +360,8 @@ def selftest_chunks():
         if "\n" in value and "mot " not in value:
             assert any(value in c for c in parts), i
     assert chunks("court") == ["court"]
+    giant = "a" * 5988 + " Jean Dupont signe " + "mot " * 1500  # ligne sans retour : une valeur à la coupure reste entière
+    assert any("Jean Dupont" in c for c in chunks(giant)), [len(c) for c in chunks(giant)]
     ok = {"message": {"content": '{"donnees": [{"type": "NOM", "valeur": "Jean Dupont"}]}'},
           "done_reason": "stop", "prompt_eval_count": 3000, "eval_count": 50}
     global chat
@@ -393,6 +399,11 @@ def selftest_chunks():
     found = [[{"type": "NOM", "valeur": "Jean Dupont"}]] + [[]] * 100
     out, table = anonymise(long_text, lambda part: found.pop(0))
     assert "Dupont" not in out and out.count("[NOM_1]") == 200 and table["[NOM_1]"] == "Jean Dupont", (out[:80], table)
+    WARNINGS.append("essai")
+    try:
+        assert anonymise("texte", lambda part: [])[0].startswith("[ANONYMISE : 1 avertissement")
+    finally:
+        WARNINGS.clear()
 
 
 def _mini_pdf(pages):

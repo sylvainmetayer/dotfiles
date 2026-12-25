@@ -26,7 +26,8 @@ PDF and long documents:
 
 - A PDF is recognised by its content (`%PDF-`), not its extension. Only the text goes out: metadata, comments, form
   fields and attachments are never written. A form, an attachment or a large image (its text is not read) is reported
-  under `_avertissements` in the table (stderr), which stays valid JSON.
+  under `_avertissements` in the table (stderr), which stays valid JSON. The text then starts with a line saying so. Known limit: a full
+  name printed letter by letter with single spaces (« D U P O N T J E A N ») is glued together and may stay.
 - A PDF with a page without text (scan, even one page among others) fails with the page numbers and produces nothing.
   No OCR: it needs `tesseract` and `tesseract-langpack-fra`, not installed by the role (a scan is read by eye, or OCR'd
   by hand before).
