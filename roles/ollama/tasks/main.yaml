@@ -19,6 +19,13 @@
     state: directory
     mode: "0755" # NOSONAR (dossier de binaires utilisateur, sans secret)
 
+# pdftotext (and pdfinfo, pdfimages, pdfdetach) read the PDFs given to anonymise; no Python library needed
+- name: Install poppler-utils
+  become: true
+  ansible.builtin.dnf:
+    name: poppler-utils
+    state: present
+
 - name: Install the anonymise command
   ansible.builtin.copy:
     src: "anonymise.py"

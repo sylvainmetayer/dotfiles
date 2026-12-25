@@ -19,8 +19,28 @@ does not start the service. `anonymise --selftest` runs without Ollama.
 
 ```bash
 anonymise document.txt > anonyme.txt 2> table.json
+anonymise contrat.pdf > anonyme.txt 2> table.json   # PDF avec texte : lu par pdftotext (poppler-utils, installé par le rôle)
 ```
+
+PDF and long documents:
+
+- A PDF is recognised by its content (`%PDF-`), not its extension. Only the text goes out: metadata, comments, form
+  fields and attachments are never written. A form, an attachment or a large image (its text is not read) is reported
+  under `_avertissements` in the table (stderr), which stays valid JSON.
+- A PDF with a page without text (scan, even one page among others) fails with the page numbers and produces nothing.
+  No OCR: it needs `tesseract` and `tesseract-langpack-fra`, not installed by the role (a scan is read by eye, or OCR'd
+  by hand before).
+- The text is cut in chunks of about 6000 characters overlapping by 600, the model lists each chunk, the lists are
+  merged and the replacements run on the whole document with the same labels. A chunk whose answer is cut
+  (`done_reason` other than `stop`), unreadable, or near the 16384-token window makes the whole run fail, with
+  nothing on stdout.
+- Layout artefacts (ligatures, non-breaking spaces, soft hyphens, line-end hyphenation, spaced letters, an IBAN or a
+  name on two lines) are normalised before the regexes and the model; a value is replaced under its variants of case,
+  accents, spaces and line breaks.
 
 Models (`~/.ollama`) are not managed: `ollama pull <model>` once the service runs.
 
 See `defaults` folder for available variables and playbook linked in collection for usage.
+
+`tests/bench.py` builds fake contracts (LibreOffice), runs `anonymise` on them and counts the seeded values left in the
+output (`python3 roles/ollama/tests/bench.py WORKDIR 3 long12`, Ollama started by hand, one document at a time).
