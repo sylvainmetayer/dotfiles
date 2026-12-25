@@ -215,7 +215,7 @@ def chunks(text, size=CHUNK, overlap=OVERLAP):
 
 def run_tool(*cmd):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=True).stdout
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=True).stdout  # NOSONAR (chemin absolu, programmes fixes, sans shell)
     except FileNotFoundError as e:
         raise Echec(f"{cmd[0]} introuvable : dnf install poppler-utils (rôle ollama)") from e
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
