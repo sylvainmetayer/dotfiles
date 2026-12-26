@@ -1,0 +1,19 @@
+# Default rules, plus the way a key gets jotted down in a note. Managed by Ansible (roles/scan_secrets).
+[extend]
+useDefault = true
+
+[[rules]]
+id = "cle-notee-en-clair"
+description = "Key written next to « clé API », « API_KEY », « token »… without = or :"
+regex = '''(?i)(?:(?:api[_ -]?key|cl[ée] api|token|jeton)[^\n]{0,20}\s([a-z0-9_-]{32,})\b|\b([a-z0-9_-]{32,})\s[^\n]{0,20}(?:api[_ -]?key|cl[ée] api))'''
+entropy = 4
+keywords = ["api", "token", "jeton"]
+
+[[allowlists]]
+description = "Plugins, trash, caches, and raw phone logs"
+paths = [
+  '''\.obsidian/''',
+  '''\.trash/''',
+  '''\.smart-env/''',
+  '''_data/Pixel 7 - diagnostic perf - scripts/raw-''',
+]
