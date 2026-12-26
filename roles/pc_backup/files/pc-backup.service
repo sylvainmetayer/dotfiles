@@ -5,5 +5,8 @@ Description=Copy what exists only on this workstation into kDrive
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/pc-backup
+# Failure, kill or timeout alike.
+ExecStopPost=/usr/bin/sh -c '[ "$SERVICE_RESULT" = success ] || notify-send --urgency=critical --app-name=pc-backup "Copie du PC vers kDrive en échec" "journalctl --user -u pc-backup"'
+TimeoutStartSec=2h
 Nice=10
 IOSchedulingClass=idle

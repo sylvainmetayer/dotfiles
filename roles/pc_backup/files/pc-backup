@@ -3,7 +3,6 @@
 # shortcut: nothing is ever deleted from the copy, tidy it by hand if it grows too much.
 set -Eeuo pipefail
 shopt -s nullglob # a missing ~/Documents or no memory folder: nothing to copy, not an error
-trap 'notify-send --urgency=critical --app-name=pc-backup "Copie du PC vers kDrive en échec" "journalctl --user -u pc-backup" || true' ERR
 
 root=${PC_BACKUP_ROOT:-$HOME/kDrive/80-Backups}
 [[ -d $root ]] # kDrive missing: fail rather than fill a folder nobody syncs
