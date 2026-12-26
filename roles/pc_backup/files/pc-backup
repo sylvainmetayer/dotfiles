@@ -2,6 +2,7 @@
 # Managed by Ansible (roles/pc_backup). Copies what exists only on this workstation into kDrive.
 # shortcut: nothing is ever deleted from the copy, tidy it by hand if it grows too much.
 set -Eeuo pipefail
+shopt -s nullglob # a missing ~/Documents or no memory folder: nothing to copy, not an error
 trap 'notify-send --urgency=critical --app-name=pc-backup "Copie du PC vers kDrive en échec" "journalctl --user -u pc-backup" || true' ERR
 
 root=${PC_BACKUP_ROOT:-$HOME/kDrive/80-Backups}
@@ -9,10 +10,16 @@ root=${PC_BACKUP_ROOT:-$HOME/kDrive/80-Backups}
 dest=$root/pc-$(hostname -s)
 mkdir -p "$dest"/{documents,digikam,steam_captures,claude-memory}
 
+# One failed part must not stop the others: errors are counted, the run fails (and notifies) at the end.
+failed=0
+
 copy() {
+  local rc=0
   # Links are left out: their target may be outside, and the sync client handles them badly.
   rsync -rt --no-links --max-size=100M \
-    --exclude={.git,node_modules,.venv,__pycache__,.pytest_cache} "$@"
+    --exclude={.git,node_modules,.venv,__pycache__,.pytest_cache} "$@" || rc=$?
+  # 24: a file vanished during the transfer (editor swap file), nothing to save.
+  if ((rc != 0 && rc != 24)); then failed=1; fi
 }
 
 # ~/Documents: everything that is not a git repository (those are on GitHub), nor a game.
@@ -24,14 +31,20 @@ done
 # digiKam may be running: SQLite's own backup, never a plain copy. Thumbnails can be rebuilt.
 for name in digikam4 recognition similarity; do
   [[ -f $HOME/digikam/$name.db ]] || continue
-  tmp=$(mktemp)
-  python3 -Ic 'import sqlite3, sys
-src, dst = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True), sqlite3.connect(sys.argv[2])
+  # Next to its destination: the final mv is a rename, the sync client never sees a half-written file.
+  tmp=$(mktemp -p "$dest/digikam" ".$name.XXXXXX")
+  if python3 -Ic 'import pathlib, sqlite3, sys
+src = sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri() + "?mode=ro", uri=True)
+dst = sqlite3.connect(sys.argv[2])
 src.backup(dst)
 assert dst.execute("pragma quick_check").fetchone() == ("ok",)
-dst.close()' "$HOME/digikam/$name.db" "$tmp"
-  # Same content: no new upload.
-  if cmp -s "$tmp" "$dest/digikam/$name.db"; then rm "$tmp"; else mv "$tmp" "$dest/digikam/$name.db"; fi
+dst.close()' "$HOME/digikam/$name.db" "$tmp"; then
+    # Same content: no new upload.
+    if cmp -s "$tmp" "$dest/digikam/$name.db"; then rm "$tmp"; else mv "$tmp" "$dest/digikam/$name.db"; fi
+  else
+    rm -f "$tmp"
+    failed=1
+  fi
 done
 
 if [[ -d $HOME/Images/steam_captures ]]; then copy "$HOME/Images/steam_captures/" "$dest/steam_captures/"; fi
@@ -41,3 +54,5 @@ for path in "$HOME"/.claude/projects/*/memory; do
   project=${path%/memory}
   copy "$path/" "$dest/claude-memory/${project##*/}/"
 done
+
+[[ $failed -eq 0 ]]
