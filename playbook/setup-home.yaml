@@ -86,6 +86,9 @@
       tags: [obsidian]
     - role: obsidian_config
       tags: [obsidian]
+    # After mise: the script calls the gitleaks shim
+    - role: scan_secrets
+      tags: [scan_secrets]
     - role: yogurt
       tags: [yogurt]
     - role: generic_app

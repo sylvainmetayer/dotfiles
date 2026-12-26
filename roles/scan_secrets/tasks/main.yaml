@@ -1,0 +1,44 @@
+---
+- name: Ensure the script, unit and configuration directories exist
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: .local/bin, mode: "0755" } # NOSONAR
+    - { path: .config/systemd/user, mode: "0755" } # NOSONAR
+    - { path: .config/scan-secrets, mode: "0700" }
+
+- name: Install the scan script
+  ansible.builtin.copy:
+    src: scan-secrets-coffre
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/bin/scan-secrets-coffre"
+    mode: "0700"
+
+- name: Install the gitleaks rules
+  ansible.builtin.copy:
+    src: gitleaks.toml
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/scan-secrets/gitleaks.toml"
+    mode: "0600"
+
+- name: Install the systemd user units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/systemd/user/{{ item }}"
+    mode: "0600"
+  loop:
+    - scan-secrets-coffre.service
+    - scan-secrets-coffre.timer
+  notify: Reload the systemd user daemon
+
+- name: Flush handlers so the units are known before enabling them
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the weekly timer
+  ansible.builtin.systemd:
+    name: scan-secrets-coffre.timer
+    scope: user
+    enabled: true
+    state: started
+  # In check mode the units above were not written, so systemd cannot know them yet
+  when: not ansible_check_mode
