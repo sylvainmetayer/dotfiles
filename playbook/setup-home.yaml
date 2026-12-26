@@ -62,6 +62,8 @@
     # After kdrive: the databases it protects live in the synced folder
     - role: keepass_backup
       tags: [keepass_backup]
+    - role: pc_backup
+      tags: [pc_backup]
     - role: generic_app
       vars:
         generic_app_name: "ledger"

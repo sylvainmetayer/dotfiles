@@ -1,0 +1,37 @@
+---
+- name: Ensure the script and unit directories exist
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/{{ item }}"
+    state: directory
+    mode: "0755" # NOSONAR
+  loop:
+    - .local/bin
+    - .config/systemd/user
+
+- name: Install the pc-backup script
+  ansible.builtin.copy:
+    src: pc-backup
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/bin/pc-backup"
+    mode: "0700"
+
+- name: Install the systemd user units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/systemd/user/{{ item }}"
+    mode: "0600"
+  loop:
+    - pc-backup.service
+    - pc-backup.timer
+  notify: Reload the systemd user daemon
+
+- name: Flush handlers so the units are known before enabling them
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the daily timer
+  ansible.builtin.systemd:
+    name: pc-backup.timer
+    scope: user
+    enabled: true
+    state: started
+  # In check mode the units above were not written, so systemd cannot know them yet
+  when: not ansible_check_mode
