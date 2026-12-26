@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Managed by Ansible (roles/pc_backup). Copies what exists only on this workstation into kDrive.
+# shortcut: nothing is ever deleted from the copy, tidy it by hand if it grows too much.
+set -Eeuo pipefail
+trap 'notify-send --urgency=critical --app-name=pc-backup "Copie du PC vers kDrive en échec" "journalctl --user -u pc-backup" || true' ERR
+
+root=${PC_BACKUP_ROOT:-$HOME/kDrive/80-Backups}
+[[ -d $root ]] # kDrive missing: fail rather than fill a folder nobody syncs
+dest=$root/pc-$(hostname -s)
+mkdir -p "$dest"/{documents,digikam,steam_captures,claude-memory}
+
+copy() {
+  # Links are left out: their target may be outside, and the sync client handles them badly.
+  rsync -rt --no-links --max-size=100M \
+    --exclude={.git,node_modules,.venv,__pycache__,.pytest_cache} "$@"
+}
+
+# ~/Documents: everything that is not a git repository (those are on GitHub), nor a game.
+for path in "$HOME"/Documents/*; do
+  case ${path##*/} in opengoal | jack | *.worktrees | *-wt) continue ;; esac
+  [[ -e $path/.git ]] || copy "$path" "$dest/documents/"
+done
+
+# digiKam may be running: SQLite's own backup, never a plain copy. Thumbnails can be rebuilt.
+for name in digikam4 recognition similarity; do
+  [[ -f $HOME/digikam/$name.db ]] || continue
+  tmp=$(mktemp)
+  python3 -Ic 'import sqlite3, sys
+src, dst = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True), sqlite3.connect(sys.argv[2])
+src.backup(dst)
+assert dst.execute("pragma quick_check").fetchone() == ("ok",)
+dst.close()' "$HOME/digikam/$name.db" "$tmp"
+  # Same content: no new upload.
+  if cmp -s "$tmp" "$dest/digikam/$name.db"; then rm "$tmp"; else mv "$tmp" "$dest/digikam/$name.db"; fi
+done
+
+if [[ -d $HOME/Images/steam_captures ]]; then copy "$HOME/Images/steam_captures/" "$dest/steam_captures/"; fi
+
+for path in "$HOME"/.claude/projects/*/memory; do
+  [[ -d $path ]] || continue
+  project=${path%/memory}
+  copy "$path/" "$dest/claude-memory/${project##*/}/"
+done

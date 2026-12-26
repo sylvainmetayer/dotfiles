@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy what exists only on this workstation into kDrive
+# Managed by Ansible (roles/pc_backup)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/pc-backup
+Nice=10
+IOSchedulingClass=idle

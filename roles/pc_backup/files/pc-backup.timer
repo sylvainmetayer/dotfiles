@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily copy of the workstation into kDrive
+# Managed by Ansible (roles/pc_backup)
+
+[Timer]
+OnCalendar=12:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
