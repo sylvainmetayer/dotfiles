@@ -31,3 +31,15 @@
     owner: root
     group: root
     mode: "0600"
+
+# Fedora enables it by preset, it was off here: on 2026-12-26 memory ran out for a
+# quarter of an hour and the PC had to be restarted. Its defaults (systemd-oomd-defaults)
+# kill the group of a slice that thrashes the most after 20 s above 80 % memory pressure.
+- name: Kill the program that thrashes the most before memory runs out
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - systemd-oomd.socket
+    - systemd-oomd.service
