@@ -7,7 +7,7 @@ shopt -s nullglob # a missing ~/Documents or no memory folder: nothing to copy, 
 root=${PC_BACKUP_ROOT:-$HOME/kDrive/80-Backups}
 [[ -d $root ]] # kDrive missing: fail rather than fill a folder nobody syncs
 dest=$root/pc-$(hostname -s)
-mkdir -p "$dest"/{documents,digikam,steam_captures,claude-memory}
+mkdir -p "$dest"/{documents,digikam,steam_captures,opengoal,claude-memory}
 
 # One failed part must not stop the others: errors are counted, the run fails (and notifies) at the end.
 failed=0
@@ -47,6 +47,12 @@ dst.close()' "$HOME/digikam/$name.db" "$tmp"; then
 done
 
 if [[ -d $HOME/Images/steam_captures ]]; then copy "$HOME/Images/steam_captures/" "$dest/steam_captures/"; fi
+
+# OpenGOAL has no Steam Cloud behind it, unlike the other games installed here.
+for path in "$HOME"/.config/OpenGOAL/*/saves; do
+  game=${path%/saves}
+  copy "$path/" "$dest/opengoal/${game##*/}/"
+done
 
 for path in "$HOME"/.claude/projects/*/memory; do
   [[ -d $path ]] || continue
