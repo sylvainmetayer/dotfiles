@@ -8,6 +8,7 @@ homelab mirrors kDrive on the NAS.
 | `documents` | `~/Documents`, except git repositories | games (`opengoal`, `jack`), files over 100 MB, `node_modules`, `.venv`, links |
 | `digikam` | the digiKam databases (tags, faces), through SQLite's backup, safe while digiKam runs | thumbnails, digiKam rebuilds them |
 | `steam_captures` | `~/Images/steam_captures` | |
+| `opengoal` | the Jak and Daxter saves (`~/.config/OpenGOAL/*/saves`) | the other games, whose saves Steam keeps online |
 | `claude-memory` | `~/.claude/projects/*/memory` | conversations |
 
 Nothing is ever deleted from the copy: a file removed on the workstation stays there. A git repository with commits
