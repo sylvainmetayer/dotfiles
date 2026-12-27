@@ -4,7 +4,7 @@
 Yogurt ne dicte pas sous Linux, mais il embarque le moteur (parakeet.cpp) et le
 modèle : ils sont copiés une fois, une mise à jour de Yogurt ne casse donc rien.
 Le moteur ne tourne que pendant la dictée, l'enregistrement reste en mémoire vive
-et est effacé aussitôt. Le texte remplace le presse-papiers.
+et est effacé une fois écrit. Le texte remplace le presse-papiers.
 
   dictee              écoute, ou écrit si l'écoute est en cours
   dictee fichier.wav  affiche le texte du fichier
@@ -74,7 +74,7 @@ def stop_unit(unit):
 
 def start_engine():
     install()
-    run_unit("dictee-moteur", 900, [ENGINE / "parakeet-server", "-m", ENGINE / MODEL, "--port", str(PORT)],
+    run_unit("dictee-moteur", 420, [ENGINE / "parakeet-server", "-m", ENGINE / MODEL, "--port", str(PORT)],
              f"--setenv=LD_LIBRARY_PATH={ENGINE}", "--property=MemoryMax=2G")
 
 
@@ -110,31 +110,59 @@ def paste():
         fcntl.ioctl(device, destroy)
 
 
-def toggle():
-    if not WAV.exists():
+def listen():
+    try:
         start_engine()
         # 5 minutes au plus : un oubli n'enregistre pas toute la journée.
         run_unit("dictee-micro", 300, ["pw-record", "--rate", "16000", "--channels", "1", WAV])
-        notify("Je t'écoute", "Super+D pour écrire le texte")
-        return
+        time.sleep(0.3)
+        if not active("dictee-micro"):
+            raise RuntimeError("le micro ne répond pas")
+    except BaseException:
+        stop_unit("dictee-moteur")
+        WAV.unlink(missing_ok=True)
+        raise
+    notify("Je t'écoute", "Super+D pour écrire le texte")
+
+
+def write():
     stop_unit("dictee-micro")
     try:
         start_engine()
         text = transcribe(WAV)
-    finally:
+        # Le presse-papiers et la sélection : les terminaux collent la seconde.
+        for option in ([], ["--primary"]) if text else ():
+            subprocess.run(["wl-copy", *option], input=text, text=True, check=True)
         WAV.unlink()
+    except BaseException as error:
+        kept = WAV.replace(WAV.with_name("dictee-echec.wav"))
+        raise RuntimeError(f"{error}. Rien n'est perdu : dictee {kept}") from error
+    finally:
         stop_unit("dictee-moteur")
     if not text:
         notify("Rien entendu")
         return
-    # Le presse-papiers et la sélection : les terminaux collent la seconde.
-    for option in ([], ["--primary"]):
-        subprocess.run(["wl-copy", *option], input=text, text=True, check=True)
     try:
         paste()
         notify("Dictée écrite")
     except OSError:
         notify("Texte prêt", "Ctrl+V pour le coller")
+
+
+def toggle():
+    # Un appui pendant la transcription ou l'installation ne fait rien.
+    with open(WAV.with_suffix(".lock"), "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        # Un enregistrement oublié ne se colle pas des heures plus tard.
+        if WAV.exists() and time.time() - WAV.stat().st_mtime > 600:
+            WAV.unlink()
+        if WAV.exists():
+            write()
+        else:
+            listen()
 
 
 def main():
@@ -147,7 +175,7 @@ def main():
                 stop_unit("dictee-moteur")
         else:
             toggle()
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         notify("Dictée en échec", str(error))
         sys.exit(f"dictee: {error}")
 

@@ -14,7 +14,9 @@ Meetings, models and the database (`~/.config/Yogurt`, tens of GB) are not manag
 
 Yogurt does not dictate on Linux. `~/.local/bin/dictee`, bound to Super+D (`yogurt_dictation_shortcut`), does it with
 Yogurt's own engine and French-capable model (Parakeet v3), entirely on the workstation: press, speak, press again,
-the text is pasted where the cursor is. It replaces the clipboard, and stops listening after 5 minutes.
+the text is pasted where the cursor is. It replaces the clipboard, and stops listening
+after 5 minutes; a recording forgotten for 10 more is dropped. If something fails, the recording is kept in memory until
+logout and the notification says how to read it.
 
 The first press copies the engine and the model to `~/.local/share/dictee` (instant and free on btrfs), so a Yogurt
 update cannot break it; delete that folder to take a newer engine. Nothing runs between two dictations. During one,
