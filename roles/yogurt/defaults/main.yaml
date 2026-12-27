@@ -18,3 +18,4 @@ yogurt_settings:
   transcriptionTiming: after-call
   liveTranscript: false
   showInMenuBar: false
+yogurt_dictation_shortcut: "<Super>d"

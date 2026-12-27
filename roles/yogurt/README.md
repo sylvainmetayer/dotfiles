@@ -10,4 +10,17 @@ into `yogurt_settings`. The autostart entry belongs to the app (`openAtLogin`), 
 
 Meetings, models and the database (`~/.config/Yogurt`, tens of GB) are not managed.
 
+## Dictation
+
+Yogurt does not dictate on Linux. `~/.local/bin/dictee`, bound to Super+D (`yogurt_dictation_shortcut`), does it with
+Yogurt's own engine and French-capable model (Parakeet v3), entirely on the workstation: press, speak, press again,
+the text is pasted where the cursor is. It replaces the clipboard, and stops listening after 5 minutes.
+
+The first press copies the engine and the model to `~/.local/share/dictee` (instant and free on btrfs), so a Yogurt
+update cannot break it; delete that folder to take a newer engine. Nothing runs between two dictations. During one,
+the engine takes about 1 GB of graphics memory: a running game or Ollama model leaves less room.
+
+Writing to `/dev/uinput` (the simulated Shift+Insert) needs the access Steam's or xremap's udev rule gives; without
+it the text only waits in the clipboard. `dictee file.wav` prints the text of a recording.
+
 See `defaults` folder for available variables and playbook linked in collection for usage.

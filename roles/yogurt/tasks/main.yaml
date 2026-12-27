@@ -30,3 +30,40 @@
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/Yogurt/settings.json"
     mode: "0644" # NOSONAR (préférences d'interface, sans secret)
     force: false
+
+# Yogurt only dictates on Mac and Windows: this command borrows its engine and model, on demand
+- name: Install the dictation command
+  ansible.builtin.copy:
+    src: dictee.py
+    dest: "{{ yogurt_bin | dirname }}/dictee"
+    mode: "0700"
+
+- name: Install what the dictation command calls
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - curl
+      - libnotify
+      - pipewire-utils
+      - python3-psutil # community.general.dconf
+      - wl-clipboard
+    state: present
+  tags: [yogurt_packages]
+
+# The only custom shortcut of these workstations: the list is replaced, not extended
+- name: Bind the dictation command to its shortcut
+  community.general.dconf:
+    key: "/org/gnome/settings-daemon/plugins/media-keys/{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+  loop:
+    - key: custom-keybindings/dictee/name
+      value: "'Dictée'"
+    - key: custom-keybindings/dictee/command
+      value: "'{{ yogurt_bin | dirname }}/dictee'"
+    - key: custom-keybindings/dictee/binding
+      value: "'{{ yogurt_dictation_shortcut }}'"
+    - key: custom-keybindings
+      value: "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictee/']"
+  loop_control:
+    label: "{{ item.key }}"
