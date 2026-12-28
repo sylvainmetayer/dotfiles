@@ -1,10 +1,18 @@
 ---
+# Pris dans les dépôts des auteurs, figés par l'empreinte du commit, jamais par
+# Ansible Galaxy (piraté le 07/12/2026). Renovate monte l'empreinte avec la
+# version en commentaire. S'installe avec --no-deps : une dépendance non listée
+# ici viendrait de Galaxy.
 collections:
-  - name: ansible.posix
-    version: 2.2.2
-  - name: community.crypto
-    version: 3.7.0
-  - name: community.general
-    version: 14.1.0
-  - name: community.sops
-    version: 2.5.2
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+  - name: https://github.com/ansible-collections/community.crypto.git
+    type: git
+    version: 91f6ba4ba0ad5947d54fbe9dbe0873efb92a58e0 # 3.7.0
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: cc761228a823927e5e9e85a6d8b0683aa0269ddd # 14.1.0
+  - name: https://github.com/ansible-collections/community.sops.git
+    type: git
+    version: 1fafe5529a53e5900db9995b5b5ef60fd944d9b7 # 2.5.2
