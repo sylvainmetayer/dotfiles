@@ -23,6 +23,17 @@
   },
   "customManagers": [
     {
+      "description": "Collections Ansible prises dans les dépôts de leurs auteurs, figées par commit (requirements.yml) : le gestionnaire ansible-galaxy, coupé plus bas, ne lit pas la version laissée en commentaire",
+      "managerFilePatterns": [
+        "/^requirements\\.yml$/"
+      ],
+      "customType": "regex",
+      "matchStrings": [
+        "(?:name|src): https://github\\.com/(?<depName>[^\\s]+)\\.git\\n\\s+(?:type|scm): git\\n\\s+version: (?<currentDigest>[a-f0-9]{40}) # (?<currentValue>\\S+)\\n"
+      ],
+      "datasourceTemplate": "github-tags"
+    },
+    {
       "managerFilePatterns": [
         "**/*.yaml"
       ],
@@ -234,10 +245,18 @@
       "automerge": false
     },
     {
-      "description": "Garde-fous (suite) : dépendances Galaxy (requirements.yml)",
+      "description": "Rien ne vient d'Ansible Galaxy (piraté le 07/12/2026) : gestionnaire regex de requirements.yml à la place",
       "matchManagers": [
         "ansible-galaxy"
       ],
+      "enabled": false
+    },
+    {
+      "description": "Garde-fous (suite) : collections Ansible (requirements.yml), elles s'exécutent en become sur les postes",
+      "matchFileNames": [
+        "requirements.yml"
+      ],
+      "minimumReleaseAge": "3 days",
       "automerge": false
     },
     {

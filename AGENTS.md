@@ -13,7 +13,7 @@ Tooling is managed by **mise** (`mise.toml`), which provisions `uv` + Python and
 The `.venv` is the *controller* only. `ansible.cfg` pins `interpreter_python = /usr/bin/python3` so modules execute on the system interpreter, which owns the C bindings they need (`python3-libselinux`, `python3-libdnf5`, `python3-psutil`). A role whose modules need one installs the RPM itself (`roles/gnome` and `python3-psutil`, for `community.general.dconf`), not a host's package list. mise's standalone Python can never provide these, and its version drifts from Fedora's — do not remove that pin or add target-runtime shims such as the `selinux` PyPI package to `pyproject.toml`.
 
 ```bash
-mise run install     # ansible-galaxy role + collection install -r requirements.yml
+mise run install     # ansible-galaxy role + collection install --no-deps -r requirements.yml
 mise run lint        # ansible-lint
 mise run lint-fix    # ansible-lint --fix
 mise run home        # provision the "home" host (depends on install)
@@ -42,7 +42,7 @@ Renovate automerges an **allowlist** only (`packageRules` of `renovate.json`, ea
 
 **`roles/mise` bootstraps mise from COPR** and templates `~/.config/mise/config.toml` from `mise_global_plugins` (defaults in the role, overridden in `host_vars`), with a handler running `mise install`, flushed at the end of the role so the next roles find the tools on a fresh workstation. Roles calling a mise tool use its shim path (`~/.local/share/mise/shims/<tool>`), never the PATH of the running play.
 
-Vendored Galaxy content (`galaxy_roles/`, `collections/`) is gitignored and installed from `requirements.yml`; `ansible.cfg` sets `roles_path`/`collections_path` to those directories. Facts are cached in `./facts` (gitignored), and every run appends to `./run.log` (gitignored, ~1.4 MB — do not read it wholesale).
+Third-party collections (`collections/`) are gitignored and installed from `requirements.yml`, never from Ansible Galaxy (compromised on 07/12/2026): each entry is its author's GitHub repository pinned by commit SHA, installed with `--no-deps`; `ansible.cfg` sets `roles_path`/`collections_path` to those directories. Facts are cached in `./facts` (gitignored), and every run appends to `./run.log` (gitignored, ~1.4 MB — do not read it wholesale).
 
 ## Secrets
 
