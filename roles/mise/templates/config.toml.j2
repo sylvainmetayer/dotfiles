@@ -6,3 +6,7 @@
 "{{ item }}" = "{{ version }}"
 {% endif %}
 {% endfor %}
+
+[settings]
+# `latest` means the latest version at least three days old: a hijacked release is usually pulled before that.
+minimum_release_age = "3d"
