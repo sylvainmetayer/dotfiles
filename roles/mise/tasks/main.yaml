@@ -32,6 +32,15 @@
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/mise/config.toml"
     mode: "0644" # NOSONAR (liste d'outils et versions, sans secret)
 
+# Same delay for npm. Only this line: `npm login` keeps its token in the same file.
+- name: Make npm ignore packages published less than three days ago
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.npmrc"
+    regexp: "^min-release-age="
+    line: "min-release-age=3"
+    create: true
+    mode: "0600"
+
 # Installs the tools now, not at the end of the play: later roles need them on a fresh workstation
 # (sops for community.sops.load_vars in keepass_backup and obsidian_config, cargo for git_credential_keepassxc).
 # They reach them through the mise shims, as the running play's PATH predates the install.
