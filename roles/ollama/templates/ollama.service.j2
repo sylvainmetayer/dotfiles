@@ -10,4 +10,6 @@ Environment=OLLAMA_HOST={{ ollama_host }}
 Environment=LLAMA_ARG_CACHE_RAM=0 LLAMA_ARG_CTX_CHECKPOINTS=0 OLLAMA_NUM_PARALLEL=1
 MemoryMax={{ ollama_memory_max }}
 MemorySwapMax=0
+# Forgotten on, it would hold the graphics card and its memory
+RuntimeMaxSec={{ ollama_runtime_max }}
 ExecStart={{ ollama_bin }} serve
