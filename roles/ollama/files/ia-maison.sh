@@ -11,8 +11,13 @@ case "${1:-etat}" in
       ollama list >/dev/null 2>&1 && break
       sleep 0.5
     done
-    # The gateway only knows « maison »: another model or machine changes this line, no app
-    ollama cp "$source_model" maison >/dev/null
+    # The gateway only knows « maison »: another model or machine changes source_model, no app.
+    # Open WebUI sends its tools with every message and ollama answers 400 when the template has no
+    # « .Tools »: named here and not shown to the model, they are ignored.
+    modelfile=$(mktemp)
+    trap 'rm -f "$modelfile"' EXIT
+    printf 'FROM %s\nTEMPLATE """{{ if .Tools }}{{ end }}%s"""\n' "$source_model" "$(ollama show "$source_model" --template)" >"$modelfile"
+    ollama create maison -f "$modelfile" >/dev/null 2>&1
     echo "IA maison allumée. Elle s'arrête toute seule dans 4 h, ou avec : ia-maison off"
     ;;
   off)
