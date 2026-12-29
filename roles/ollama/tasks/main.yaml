@@ -31,3 +31,9 @@
     src: "anonymise.py"
     dest: "{{ ollama_bin_folder }}/anonymise"
     mode: "0700" # comme generic_app (Sonar S2612)
+
+- name: Install the ia-maison switch
+  ansible.builtin.copy:
+    src: "ia-maison.sh"
+    dest: "{{ ollama_bin_folder }}/ia-maison"
+    mode: "0700" # comme generic_app (Sonar S2612)

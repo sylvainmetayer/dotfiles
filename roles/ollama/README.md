@@ -15,6 +15,12 @@ systemctl --user stop ollama    # when done
 Its memory is capped (`ollama_memory_max`, no swap) and the runner's prompt caches are off: without that, it took
 5.6 GB and was killed by the kernel. Over the cap, only ollama dies and `anonymise` fails without writing anything.
 
+`ollama_runtime_max` stops a service left on.
+
+`ia-maison on|off|etat` (`files/ia-maison.sh`) is the switch of the home AI: it starts or stops that same service and
+gives the model the name `maison`, the only one the Pangolin AI gateway knows (homelab,
+`docs/runbooks/passerelle-ia.md`). Nothing private goes through it: the gateway keeps the questions 90 days.
+
 It also installs `anonymise` (`files/anonymise.py`, Python standard library only) in `ollama_bin_folder`: regexes
 mask the fixed formats (phone, mail, IBAN…), then `gemma3:4b-it-qat` lists names, addresses, organisations and
 identifiers, which the script replaces with labels. Anonymised text on stdout, correspondence table on stderr; it
