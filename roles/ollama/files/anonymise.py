@@ -18,15 +18,22 @@ import urllib.request
 MODEL = "gemma3:4b-it-qat"
 PASSES = 2  # shortcut: la 2e passe (sur le texte déjà masqué) rattrape les oublis du modèle (court : 2 oublis sur 3 essais à 1 passe, 0 à 2) ; une 3e jamais mesurée
 CTX = 16384
-NUM_PREDICT = 4096  # plafond de la réponse : au-delà, elle est coupée et le morceau est refusé
+NUM_PREDICT = 2048  # plafond de la réponse : au-delà (le modèle boucle sur un tableau), le morceau est recoupé
 CHUNK = 6000  # caractères par morceau : même à 1 jeton par caractère, invite + réponse tiennent dans CTX
 OVERLAP = 600  # une valeur de moins de 600 caractères est entière dans au moins un morceau
+MIN_SPLIT = 500  # un morceau plus court dont la réponse reste douteuse fait échouer le document
 MIN_PAGE_CHARS = 20  # en dessous, une page est considérée sans texte (scan)
 WARNINGS = []  # écrits dans la table (stderr) sous « _avertissements » : stdout reste le texte anonymisé
 
 
 class Echec(Exception):
     """Rien ne doit sortir : un document à moitié anonymisé est pire qu'aucun."""
+
+
+class Douteuse(Echec):
+    """Réponse du modèle coupée ou illisible : un morceau plus court peut passer."""
+
+
 TYPES = ["NOM", "ADRESSE", "ORGANISME", "IDENTIFIANT"]
 SYSTEM = (
     "Tu extrais les données personnelles d'un document français. Recopie chaque valeur "
@@ -176,15 +183,28 @@ def chat(text):
 
 
 def extract(text):
+    """Les données d'un morceau ; réponse douteuse : recoupé en morceaux courts, puis en moitiés, jusqu'à MIN_SPLIT."""
+    try:
+        return extract_once(text)
+    except Douteuse:
+        if len(text) <= MIN_SPLIT:
+            raise
+        # d'un coup à 1800 : sur un tableau le modèle répète encore à 3000, et chaque essai raté coûte 50 s
+        # une part fait au plus size + overlap caractères, donc toujours moins que text
+        size, overlap = (1800, 300) if len(text) > 3000 else (len(text) // 2 + 100, 100)
+        return [item for part in chunks(text, size, overlap) for item in extract(part)]
+
+
+def extract_once(text):
     """Les données listées pour un morceau ; toute réponse douteuse (coupée, trop pleine, illisible) est une erreur."""
     r = chat(text)
     used = r.get("prompt_eval_count", 0) + r.get("eval_count", 0)
     if r.get("done_reason") != "stop" or used >= CTX - 1024:
-        raise Echec(f"réponse du modèle coupée ou fenêtre pleine (done_reason={r.get('done_reason')}, {used}/{CTX} jetons)")
+        raise Douteuse(f"réponse du modèle coupée ou fenêtre pleine (done_reason={r.get('done_reason')}, {used}/{CTX} jetons)")
     try:
         return json.loads(r["message"]["content"])["donnees"]
     except (KeyError, TypeError, ValueError) as e:
-        raise Echec(f"réponse du modèle illisible : {e}") from e
+        raise Douteuse(f"réponse du modèle illisible : {e}") from e
 
 
 def chunks(text, size=CHUNK, overlap=OVERLAP):
@@ -377,6 +397,24 @@ def selftest_chunks():
             raise AssertionError(bad)
         chat = lambda t: ok
         assert extract("x")[0]["valeur"] == "Jean Dupont"
+        # le modèle boucle au-delà de 2000 caractères : le morceau est recoupé, chaque nom est vu dans une des moitiés
+        names = [f"Nom{i:03d}" for i in range(200)]
+        table, seen = "\n".join(f"{n} 12 rue des Lilas" for n in names), []
+        chat = lambda t: {**ok, "done_reason": "length"} if len(t) > 2000 else (seen.append(t), ok)[1]
+        assert extract(table) and all(any(n in t for t in seen) for n in names), len(seen)
+        tries = []
+
+        def down(part):
+            tries.append(part)
+            raise Echec("Ollama ne répond pas")
+
+        chat = down
+        try:
+            extract(table)
+        except Echec:
+            assert len(tries) == 1, tries  # Ollama arrêté : pas de nouvel essai
+        else:
+            raise AssertionError("Ollama arrêté n'a pas fait échouer le morceau")
     finally:
         chat = saved
     # un morceau en échec fait échouer tout le document, sans rien produire

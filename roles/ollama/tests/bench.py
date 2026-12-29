@@ -85,6 +85,16 @@ def tableau():
     return html, seeds
 
 
+def analyses():
+    """Un long tableau de mesures, sans presque rien à masquer : le modèle y boucle, le morceau doit être recoupé."""
+    seeds = [("NOM", P1), ("ADR", A1), ("ID", "LAB-2025-330918")]
+    rows = "".join(f"<tr><td>Mesure {i} ({'sérum' if i % 2 else 'sang total'})</td><td>{i * 7 % 90},{i % 10}</td><td>g/L</td>"
+                   f"<td>{i % 40},0 - {i % 40 + 50},0</td><td>{i * 5 % 90},{i % 7}</td></tr>" for i in range(1, 100))
+    html = (f"<h2>Compte rendu n° LAB-2025-330918</h2><p>Mme {P1}, {A1}</p><table border='1' cellpadding='4'><tr><th>Analyse</th>"
+            f"<th>Résultat</th><th>Unité</th><th>Références</th><th>Antériorité</th></tr>{rows}</table><p>{fill(4)}</p>")
+    return html, seeds
+
+
 def gabarit():
     """Les mises en page qui coupent les valeurs : lettres espacées, IBAN et nom sur deux lignes, espaces doubles."""
     seeds = [("NOM", "Mathilde Quéméner"), ("NOM", "Anselme Dufresnoy"), ("NOM", "Bérénice Lamotte-Varin"), ("IBAN", "FR76 1740 6000 0198 7654 3210 142"),
@@ -137,7 +147,7 @@ def missed(kind, value, out):
 def main():
     work, passes, only = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1, sys.argv[3:]
     os.makedirs(work, exist_ok=True)
-    docs = {"court": court(), "long12": long12(), "tableau": tableau(), "gabarit": gabarit()}
+    docs = {"court": court(), "long12": long12(), "tableau": tableau(), "analyses": analyses(), "gabarit": gabarit()}
     paths = {n: pdf(work, n, h) for n, (h, _) in docs.items()}
     paths["scanne"] = scan_of(work, paths["court"], "scanne")
     subprocess.run(["pdfseparate", "-f", "1", "-l", "3", paths["long12"], os.path.join(work, "p%d.pdf")], check=True)
