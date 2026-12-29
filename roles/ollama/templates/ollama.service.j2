@@ -5,4 +5,9 @@ Description=Ollama (local models, on demand)
 
 [Service]
 Environment=OLLAMA_HOST={{ ollama_host }}
+# The llama.cpp runner keeps prompt caches in RAM (up to 8 GB by default): with 15 GB on
+# the PC, the kernel killed it twice on 29/12/2026. One request at a time needs none.
+Environment=LLAMA_ARG_CACHE_RAM=0 LLAMA_ARG_CTX_CHECKPOINTS=0 OLLAMA_NUM_PARALLEL=1
+MemoryMax={{ ollama_memory_max }}
+MemorySwapMax=0
 ExecStart={{ ollama_bin }} serve

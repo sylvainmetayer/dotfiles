@@ -12,6 +12,9 @@ systemctl --user start ollama   # before any ollama call
 systemctl --user stop ollama    # when done
 ```
 
+Its memory is capped (`ollama_memory_max`, no swap) and the runner's prompt caches are off: without that, it took
+5.6 GB and was killed by the kernel. Over the cap, only ollama dies and `anonymise` fails without writing anything.
+
 It also installs `anonymise` (`files/anonymise.py`, Python standard library only) in `ollama_bin_folder`: regexes
 mask the fixed formats (phone, mail, IBAN…), then `gemma3:4b-it-qat` lists names, addresses, organisations and
 identifiers, which the script replaces with labels. Anonymised text on stdout, correspondence table on stderr; it
@@ -33,8 +36,8 @@ PDF and long documents:
   by hand before).
 - The text is cut in chunks of about 6000 characters overlapping by 600, the model lists each chunk, the lists are
   merged and the replacements run on the whole document with the same labels. A chunk whose answer is cut
-  (`done_reason` other than `stop`), unreadable, or near the 16384-token window makes the whole run fail, with
-  nothing on stdout.
+  (`done_reason` other than `stop`: the model loops on long tables), unreadable, or near the 16384-token window is
+  cut in chunks of 1800, then in halves, and asked again; still so under 500 characters, the whole run fails, with nothing on stdout.
 - Layout artefacts (ligatures, non-breaking spaces, soft hyphens, line-end hyphenation, spaced letters, an IBAN or a
   name on two lines) are normalised before the regexes and the model; a value is replaced under its variants of case,
   accents, spaces and line breaks.
