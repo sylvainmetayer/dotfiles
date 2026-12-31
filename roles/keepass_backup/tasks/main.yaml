@@ -48,16 +48,16 @@
     - "{{ keepass_backup_keepassxc_dir }}"
     - "{{ keepass_backup_history_dir }}"
     - "{{ keepass_backup_config_dir }}"
-    - "{{ keepass_backup_systemd_dir }}"
 
-- name: Ensure the script directory exists
+- name: Ensure the script and unit directories exist
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    # ~/.local/bin is shared with every other user-level tool: keep the usual mode, do not narrow it here.
+    # Shared with every other user-level tool: keep the usual mode, do not narrow it here.
     mode: "0755" # NOSONAR
   loop:
     - "{{ keepass_backup_bin_dir }}"
+    - "{{ keepass_backup_systemd_dir }}"
 
 - name: Install the keepass-backup script
   ansible.builtin.copy:
@@ -79,6 +79,8 @@
     src: env.j2
     dest: "{{ keepass_backup_config_dir }}/env"
     mode: "0600"
+    # Without the age key, an existing file keeps its restic values: rewriting it would stop the remote copies.
+    force: "{{ keepass_backup_sops_file is not file or keepass_backup_age_keyfile is file }}"
   no_log: true
 
 - name: Remove the units of the first draft

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
-git_branch_clean() {
-  git fetch -p
-  for b in $(git branch -vv | grep disparue | awk '{print $1}'); do git branch -D "$b"; done
-}
-
+# Branches whose remote is gone: read from the tracking state, never from the commit subject.
 git_branch_list() {
   git fetch -p
-  git branch -vv | grep disparue | awk '{print $1}'
+  LC_ALL=C git for-each-ref --format='%(upstream:track) %(refname:short)' refs/heads | sed -n 's/^\[gone\] //p'
 }
 
+git_branch_clean() {
+  local b
+  git_branch_list | while IFS= read -r b; do git branch -D "$b"; done
+}

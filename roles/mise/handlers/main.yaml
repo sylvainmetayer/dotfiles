@@ -1,3 +1,0 @@
----
-- name: Run mise install # noqa no-changed-when
-  ansible.builtin.command: "mise install"

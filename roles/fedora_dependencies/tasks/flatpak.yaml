@@ -26,15 +26,29 @@
     name: "{{ item }}"
     state: absent
 
-- name: Create override folder for flatpak apps
-  ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.local/share/flatpak/overrides"
-    state: directory
-    mode: "0755" # NOSONAR (overrides flatpak, sans secret)
+# `flatpak override` adds to the file: keepass_backup writes its own folder in it. As the user, not the role's root.
+- name: Read the KeePassXC flatpak overrides
+  become: false
+  ansible.builtin.command:
+    argv: [flatpak, override, --user, --show, org.keepassxc.KeePassXC]
+  register: fedora_dependencies_keepassxc_override
+  changed_when: false
+  check_mode: false
+  when: fedora_dependencies_keepassxc_ref in fedora_dependencies_flatpak
 
-- name: Create keepassxc override to bind SSH socket
-  ansible.builtin.template:
-    src: "org.keepassxc.KeePassXC.j2"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.local/share/flatpak/overrides/org.keepassxc.KeePassXC"
-    mode: "0644" # NOSONAR (override flatpak, sans secret)
-  when: "'https://flathub.org/repo/appstream/org.keepassxc.KeePassXC.flatpakref' in fedora_dependencies_flatpak"
+- name: Let KeePassXC reach the SSH agent socket
+  become: false
+  ansible.builtin.command:
+    argv:
+      - flatpak
+      - override
+      - --user
+      - "--filesystem={{ fedora_dependencies_ssh_agent_socket }}"
+      - "--env=SSH_AUTH_SOCK={{ fedora_dependencies_ssh_agent_socket }}"
+      - org.keepassxc.KeePassXC
+  changed_when: true
+  when:
+    - fedora_dependencies_keepassxc_ref in fedora_dependencies_flatpak
+    - >-
+      ('SSH_AUTH_SOCK=' ~ fedora_dependencies_ssh_agent_socket) not in fedora_dependencies_keepassxc_override.stdout
+      or fedora_dependencies_keepassxc_override.stdout is not search('filesystems=.*' ~ fedora_dependencies_ssh_agent_socket)

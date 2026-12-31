@@ -1,13 +1,14 @@
 ---
 - name: Ensure required folder exists
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ item.path }}"
     state: directory
-    mode: "0700"
-  with_items:
-    - ~/.ssh
-    - ~/.config/systemd/user/
-    - ~/.config/autostart
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: ~/.ssh, mode: "0700" }
+    # Same mode as in the other roles that write units there
+    - { path: ~/.config/systemd/user, mode: "0755" } # NOSONAR
+    - { path: ~/.config/autostart, mode: "0700" }
 
 - name: Configure SSH settings
   ansible.builtin.include_tasks: ssh_config.yaml

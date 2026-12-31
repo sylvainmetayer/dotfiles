@@ -21,7 +21,7 @@ addDeployKey() {
     if test $# -ne 2; then
         echo "This script is used to generate SSH keys which could be used as deploy keys with GitHub"
         echo "Usage : $0 KeyLabel key_name"
-        exit 1
+        return 1
     fi
 
     echo "I will generate '$(whoami)@$1' located at /home/$(whoami)/.ssh/github_$2"

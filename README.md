@@ -71,7 +71,7 @@ Deux choses ne se rejouent pas toutes seules sur le poste `home` :
    remotely-save ne sont pas déposés. Une fois la clé restaurée :
 
    ```bash
-   ansible-playbook playbook/setup-home.yaml -K --tags keepass_backup,obsidian_config
+   ansible-playbook playbook/setup-home.yaml -K --tags keepass_backup,obsidian
    ```
 
 2. **Le disque de données** (`data_disk_device` dans `host_vars/home.yaml`, détails dans `roles/data_disk/README.md`) :

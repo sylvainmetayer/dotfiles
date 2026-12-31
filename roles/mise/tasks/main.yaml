@@ -26,7 +26,6 @@
     mode: "0755" # NOSONAR (config mise, sans secret)
 
 - name: Create config mise file
-  notify: Run mise install
   ansible.builtin.template:
     src: "config.toml.j2"
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/mise/config.toml"
@@ -44,5 +43,14 @@
 # Installs the tools now, not at the end of the play: later roles need them on a fresh workstation
 # (sops for community.sops.load_vars in keepass_backup and obsidian_config, cargo for git_credential_keepassxc).
 # They reach them through the mise shims, as the running play's PATH predates the install.
-- name: Run mise install before the next roles
-  ansible.builtin.meta: flush_handlers
+# Every run, not only when the config changes: an install cut by the network is finished by the next run.
+- name: Install the missing mise tools
+  ansible.builtin.command:
+    cmd: mise install
+    chdir: "{{ ansible_facts['env']['HOME'] }}"
+  environment:
+    # commons links this file into the home later in the play: node would be installed without its packages.
+    # shortcut: deprecated by mise, removed in 2027.11; move these packages to the npm: backend before.
+    MISE_NODE_DEFAULT_PACKAGES_FILE: "{{ playbook_dir }}/../roles/commons/files/.default-npm-packages"
+  register: mise_install
+  changed_when: "'all tools are installed' not in mise_install.stdout ~ mise_install.stderr"

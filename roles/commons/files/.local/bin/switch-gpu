@@ -8,9 +8,17 @@ if [ "$1" != "nvidia" ] && [ "$1" != "nouveau" ]; then
   exit 1
 fi
 
+set -e
+
 BLACKLIST_FILE="/etc/modprobe.d/disable-nvidia.conf"
 
 if [ "$1" == "nouveau" ]; then
+  # Sans ce contrôle, plus aucun pilote au redémarrage : NVIDIA désactivé et Nouveau bloqué par le noyau.
+  if grep -q 'blacklist=[^ ]*nouveau' /proc/cmdline; then
+    echo "Le noyau bloque Nouveau au démarrage : rien n'a été changé. À lancer d'abord, puis redémarrer :"
+    echo "  sudo grubby --update-kernel=ALL --remove-args='rd.driver.blacklist modprobe.blacklist'"
+    exit 1
+  fi
   echo "==> Activation du driver Nouveau, désactivation de NVIDIA..."
 
   # Créer le blacklist pour NVIDIA
