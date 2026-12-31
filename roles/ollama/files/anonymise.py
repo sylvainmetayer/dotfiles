@@ -115,6 +115,12 @@ def value_regex(value):
     return r"(?<!\w)" + r"[\s-]+".join(map(re.escape, re.split(r"[\s-]+", v))) + r"(?!\w)"
 
 
+# mots à majuscule que le modèle prend pour des noms
+COURANTS = set("""madame monsieur mademoiselle mme mlle docteur maitre societe entreprise client cliente salarie salariee
+employeur employe employee locataire bailleur proprietaire assure assuree titulaire beneficiaire patient patiente gerant
+gerante directeur directrice signature article contrat""".split())
+
+
 class Anonymiser:
     def __init__(self):
         self.labels, self.counters = {}, {}
@@ -139,8 +145,10 @@ class Anonymiser:
         """Écarte ce que le modèle invente : étiquettes relues, civilités prises pour des noms."""
         if len(value) < 3 or "[" in value or re.fullmatch(r"[A-Z_]+_\d+", value):
             return False
-        # un nom de personne a au moins deux mots à majuscule (« Madame », « La société » : non)
-        return kind != "NOM" or sum(w[0].isupper() for w in value.split()) >= 2
+        # un nom de personne a deux mots à majuscule, ou un seul mot qui n'est pas un mot courant (« Madame », « La société » : non)
+        words = value.split()
+        return kind != "NOM" or sum(w[0].isupper() for w in words) >= 2 or (
+            len(words) == 1 and value[0].isupper() and fold(value).strip(".") not in COURANTS)
 
     def regex_pass(self, text):
         text = normalize(text)
@@ -156,11 +164,12 @@ class Anonymiser:
         # les plus longues d'abord : « Claire Lefèvre » avant « Lefèvre »
         for item in sorted(found, key=lambda i: -len(i["valeur"])):
             text = self.replace(text, item["type"], item["valeur"].strip())
-        # un nom de famille seul (« Madame Moreau », « B. LEFEVRE ») : chaque mot du nom après le prénom
+        # un nom de famille seul (« Madame Moreau », « B. LEFEVRE ») : chaque mot après le prénom, et le premier
+        # s'il est tout en majuscules (« DUPONT Jean »)
         for item in found:
             if item["type"] == "NOM":
-                for word in item["valeur"].split()[1:]:
-                    if len(word) >= 4 and word[0].isupper():
+                for rank, word in enumerate(item["valeur"].split()):
+                    if len(word) >= 4 and (word[0].isupper() if rank else word.isupper()) and fold(word) not in COURANTS:
                         text = self.replace(text, "NOM_FAMILLE", word)
         # « Lamotte-Varin » dont le modèle n'a donné qu'une moitié : l'autre moitié accolée par un trait d'union part aussi
         label = r"(\[NOM(?:_FAMILLE)?_\d+\])"
@@ -313,6 +322,9 @@ def selftest():
         assert leak not in out, (leak, out)
     noise = [{"type": "NOM", "valeur": v} for v in ("Madame", "La société", "Lu et approuvé", "TELEPHONE_1")]
     assert a.model_pass("Madame X, la société Y, lu et approuvé", noise) == "Madame X, la société Y, lu et approuvé"
+    for text, name in (("Mme Moreau signe.", "Moreau"), ("DUPONT Jean, puis M. Dupont.", "DUPONT Jean")):
+        alone = Anonymiser().model_pass(text, [{"type": "NOM", "valeur": name}])
+        assert "oreau" not in alone and "upont" not in alone, alone
     assert "quai" not in a.regex_pass("situé 8 quai Duguay-Trouin, 35400 Saint-Malo, sauf")
     for kept in ("38,40 euros", "14 juin 2024", "Rennes"):
         assert kept in out, (kept, out)

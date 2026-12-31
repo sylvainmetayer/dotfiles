@@ -77,3 +77,6 @@ fedora_dependencies_flatpak:
 
 # Flatpak application IDs to uninstall
 fedora_dependencies_remove_flatpak: []
+
+fedora_dependencies_keepassxc_ref: https://flathub.org/repo/appstream/org.keepassxc.KeePassXC.flatpakref
+fedora_dependencies_ssh_agent_socket: "/run/user/{{ ansible_facts['user_uid'] }}/ssh-agent.socket"

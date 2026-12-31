@@ -12,10 +12,11 @@
   ansible.builtin.uri:
     url: https://extensions.gnome.org/extension-info/?pk={{ item }}&shell_version={{ gnome_extensions_shell_version }}
     return_content: true
+    # 404: an extension not published for this Gnome Shell version is skipped. A network failure is not.
+    status_code: [200, 404]
   loop: "{{ gnome_extension_ids }}"
   register: gnome_extensions_info
-  # An extension not published for this Gnome Shell version is skipped, not fatal
-  ignore_errors: true
+  check_mode: false
 
 - name: Install Gnome Shell extension
   ansible.builtin.include_tasks: install_extension.yml

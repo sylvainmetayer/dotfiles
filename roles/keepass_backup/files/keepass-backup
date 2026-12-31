@@ -111,7 +111,12 @@ cmd_local() {
 }
 
 cmd_remote() {
-  restic_ready || { log "remote: restic not configured (empty or CHANGEME values), skipped"; return 0; }
+  # Never filled in: local copies only, by choice. Filled in but unusable (password file, restic binary): an alert.
+  if [[ -z "${RESTIC_REPOSITORY:-}" || "${RESTIC_REPOSITORY}${AWS_ACCESS_KEY_ID:-}" == *CHANGEME* ]]; then
+    log "remote: restic not configured (empty or CHANGEME values), skipped"
+    return 0
+  fi
+  restic_ready || die "remote: restic configured but unusable (password file or restic binary)"
   restic backup --host "$KEEPASS_BACKUP_RESTIC_HOST" --tag "$KEEPASS_BACKUP_RESTIC_TAG" "$KEEPASS_BACKUP_SOURCE_DIR"
   # No forget here: the writer key cannot delete snapshots. Retention is a yearly
   # `forget --prune` with the admin key (README).

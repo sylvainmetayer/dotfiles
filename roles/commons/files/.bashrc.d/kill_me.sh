@@ -4,7 +4,7 @@
 
 kill_me() {
     if [ $# -ne 1 ]; then
-        echo "Usage : $0 process"; exit 1
+        echo "Usage : kill_me process"; return 1
     fi
     
     process=$1

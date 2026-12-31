@@ -7,7 +7,7 @@ showHosts() {
     
     if ! test -f "$ssh_file"; then
         echo "Their is no ssh config"
-        exit 1
+        return 1
     fi
     
     echo "SSH Hosts :"
