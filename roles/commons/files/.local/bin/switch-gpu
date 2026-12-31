@@ -19,6 +19,12 @@ if [ "$1" == "nouveau" ]; then
     echo "  sudo grubby --update-kernel=ALL --remove-args='rd.driver.blacklist modprobe.blacklist'"
     exit 1
   fi
+  blocages=$(grep -rlsE '^[[:space:]]*blacklist[[:space:]]+nouveau' /etc/modprobe.d /usr/lib/modprobe.d /run/modprobe.d || true)
+  if [ -n "$blocages" ]; then
+    echo "Ces fichiers bloquent Nouveau : rien n'a été changé. À déplacer ailleurs d'abord :"
+    echo "$blocages"
+    exit 1
+  fi
   echo "==> Activation du driver Nouveau, désactivation de NVIDIA..."
 
   # Créer le blacklist pour NVIDIA

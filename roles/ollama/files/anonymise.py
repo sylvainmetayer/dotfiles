@@ -118,7 +118,8 @@ def value_regex(value):
 # mots à majuscule que le modèle prend pour des noms
 COURANTS = set("""madame monsieur mademoiselle mme mlle docteur maitre societe entreprise client cliente salarie salariee
 employeur employe employee locataire bailleur proprietaire assure assuree titulaire beneficiaire patient patiente gerant
-gerante directeur directrice signature article contrat""".split())
+gerante directeur directrice prestataire vendeur vendeuse acheteur acheteuse preneur emprunteur emprunteuse preteur mandant
+mandataire representant representante signataire conjoint conjointe notaire signature article contrat""".split())
 
 
 class Anonymiser:
@@ -169,7 +170,7 @@ class Anonymiser:
         for item in found:
             if item["type"] == "NOM":
                 for rank, word in enumerate(item["valeur"].split()):
-                    if len(word) >= 4 and (word[0].isupper() if rank else word.isupper()) and fold(word) not in COURANTS:
+                    if len(word) >= 4 and (word[0].isupper() if rank else word.isupper() and fold(word) not in COURANTS):
                         text = self.replace(text, "NOM_FAMILLE", word)
         # « Lamotte-Varin » dont le modèle n'a donné qu'une moitié : l'autre moitié accolée par un trait d'union part aussi
         label = r"(\[NOM(?:_FAMILLE)?_\d+\])"
@@ -322,9 +323,10 @@ def selftest():
         assert leak not in out, (leak, out)
     noise = [{"type": "NOM", "valeur": v} for v in ("Madame", "La société", "Lu et approuvé", "TELEPHONE_1")]
     assert a.model_pass("Madame X, la société Y, lu et approuvé", noise) == "Madame X, la société Y, lu et approuvé"
-    for text, name in (("Mme Moreau signe.", "Moreau"), ("DUPONT Jean, puis M. Dupont.", "DUPONT Jean")):
+    for text, name in (("Mme Moreau signe.", "Moreau"), ("DUPONT Jean, puis M. Dupont.", "DUPONT Jean"),
+                       ("Paul Maitre, locataire. Mme Maitre paiera.", "Paul Maitre")):
         alone = Anonymiser().model_pass(text, [{"type": "NOM", "valeur": name}])
-        assert "oreau" not in alone and "upont" not in alone, alone
+        assert not re.search("oreau|upont|aitre", alone), alone
     assert "quai" not in a.regex_pass("situé 8 quai Duguay-Trouin, 35400 Saint-Malo, sauf")
     for kept in ("38,40 euros", "14 juin 2024", "Rennes"):
         assert kept in out, (kept, out)
