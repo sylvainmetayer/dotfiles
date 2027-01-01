@@ -35,6 +35,7 @@ commons_symlinks:
   - .bashrc.d/load_env.sh
   - .bashrc.d/logs.sh
   - .bashrc.d/podman.sh
+  - .bashrc.d/raccourcis.sh
   - .bashrc.d/server-functions.sh
   - .bashrc.d/showHosts.sh
   - .bashrc.d/t.sh
